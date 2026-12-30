@@ -54,6 +54,16 @@ td select{margin:0;padding:7px}
 textarea{min-height:140px}
 @media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.app{display:block}aside{width:100%;padding:13px}.brand{margin-bottom:12px}nav{display:flex;overflow-x:auto;gap:5px}nav button{white-space:nowrap;width:auto;display:inline-block}main{padding:15px}}
 @media(max-width:500px){.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.topbar{align-items:flex-start}.grid{gap:8px}.card{padding:15px}}
+.checkrow{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid #29364b;color:#e8eefc;font-size:14px}
+.checkrow input,.inline input{width:20px;height:20px;margin:0;flex-shrink:0}
+.inline{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.wa{display:inline-block;border-radius:9px;padding:11px 15px;background:#1f8f4e;color:white;font-weight:bold;text-decoration:none}
+.listbox{max-height:320px;overflow-y:auto;margin-bottom:12px}
+.queue{border-color:#5578f5}
+summary{cursor:pointer;font-weight:bold}
+details[open] summary{margin-bottom:14px}
+.history{padding:10px 0;border-bottom:1px solid #29364b;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -84,6 +94,7 @@ textarea{min-height:140px}
 <button data-page="add">Add Lead</button>
 <button data-page="search">Business Finder</button>
 <button data-page="message">Message Generator</button>
+<button data-page="center">Message Center</button>
 <button data-page="settings">Settings</button>
 </nav>
 </aside>
@@ -101,6 +112,7 @@ textarea{min-height:140px}
 <div class="card stat"><p>Contacted</p><strong id="contactedCount">0</strong></div>
 <div class="card stat"><p>Replied</p><strong id="repliedCount">0</strong></div>
 </div>
+<div class="card"><h2>Perlu Follow-up</h2><div id="dueList"></div></div>
 <div class="card"><h2>Recent Leads</h2><div id="recentLeads"><p>Belum ada leads.</p></div></div>
 </section>
 
@@ -196,6 +208,49 @@ textarea{min-height:140px}
 </div>
 </section>
 
+<section id="centerPage" class="page hidden">
+<div id="queueCard" class="card queue hidden">
+<h2 id="queueTitle"></h2>
+<p id="queueInfo"></p>
+<label for="queueText">Pesan (bisa diedit sebelum dikirim)</label>
+<textarea id="queueText"></textarea>
+<div class="actions">
+<a id="queueWa" class="wa" target="_blank" rel="noopener">1. Buka WhatsApp</a>
+<button id="queueSent">2. Sudah terkirim</button>
+<button id="queueSkip" class="secondary">Lewati</button>
+<button id="queueStop" class="danger">Hentikan</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Pilih Penerima</h2>
+<label for="centerFilter">Tampilkan</label>
+<select id="centerFilter">
+<option value="new">Belum dihubungi</option>
+<option value="due">Jatuh tempo follow-up</option>
+</select>
+<label class="inline"><input type="checkbox" id="mobileOnly" checked> Hanya nomor HP (bukan telepon kantor)</label>
+<label class="inline"><input type="checkbox" id="selectAll"> Pilih semua</label>
+<div id="recipientList" class="listbox"></div>
+<button id="startQueue">Mulai Antrean</button>
+</div>
+
+<details class="card">
+<summary>Template pesan</summary>
+<p class="muted">Isian otomatis: {nama} {kategori} {kota} {pengirim}</p>
+<label for="tplSender">Nama pengirim</label><input id="tplSender">
+<label for="tplFirst">Penawaran awal</label><textarea id="tplFirst"></textarea>
+<label for="tplFollow">Follow-up</label><textarea id="tplFollow"></textarea>
+<label for="tplDays">Follow-up setelah (hari)</label><input id="tplDays" type="number" min="1" max="60">
+<button id="saveTpl">Simpan Template</button>
+</details>
+
+<details class="card">
+<summary>Riwayat pesan</summary>
+<div id="historyList"></div>
+</details>
+</section>
+
 <section id="settingsPage" class="page hidden">
 <div class="card"><h2>Account Settings</h2><p id="accountEmail"></p><p style="margin-top:12px">LeadHunter v3 · OpenStreetMap Business Finder</p></div>
 </section>
@@ -261,6 +316,7 @@ finally{$("authSubmit").disabled=false}
 $("logoutBtn").onclick=async()=>{
 await db.auth.signOut();
 currentUser=null;
+resetCenter();
 showAuth();
 };
 
@@ -272,6 +328,7 @@ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
 $(btn.dataset.page+"Page").classList.remove("hidden");
 $("pageTitle").textContent=btn.textContent;
 if(btn.dataset.page==="leads")renderLeads();
+if(btn.dataset.page==="center")renderCenter();
 };
 });
 
@@ -281,6 +338,7 @@ if(error){alert("Gagal memuat leads: "+error.message);return}
 leads=data||[];
 renderDashboard();
 renderLeads();
+renderCenter();
 }
 
 function renderDashboard(){
@@ -300,7 +358,7 @@ $("leadsTable").innerHTML=filtered.map(x=>`
 <td>${esc([x.city,x.country].filter(Boolean).join(", ")||"-")}</td>
 <td>${esc(x.phone||"-")}</td>
 <td>${x.website?`<a style="color:#8ca8ff" target="_blank" rel="noopener" href="${esc(x.website)}">Open</a>`:"-"}</td>
-<td><select onchange="updateStatus(${Number(x.id)},this.value)">${["New","Contacted","Replied","Not Interested"].map(s=>`<option ${x.status===s?"selected":""}>${s}</option>`).join("")}</select></td>
+<td><select onchange="updateStatus(${Number(x.id)},this.value)">${["New","Contacted","Replied","Deal","Not Interested"].map(s=>`<option ${x.status===s?"selected":""}>${s}</option>`).join("")}</select></td>
 <td><button class="danger" onclick="deleteLead(${Number(x.id)})">Delete</button></td>
 </tr>`).join("");
 $("leadsEmpty").classList.toggle("hidden",filtered.length>0);
@@ -461,7 +519,7 @@ btn.textContent="Find Businesses";
 };
 
 function normalizeWhatsAppPhone(rawPhone){
-let phone=String(rawPhone||"").replace(/[^\d]/g,"");
+let phone=String(rawPhone||"").split(/[;,]/)[0].replace(/[^\d]/g,"");
 if(phone.startsWith("00"))phone=phone.slice(2);
 if(phone.startsWith("0"))phone="62"+phone.slice(1);
 return phone;
@@ -555,6 +613,173 @@ $("generatedMessage").select();
 document.execCommand("copy");
 alert("Pesan disalin.");
 }
+};
+
+// AUTO MESSAGE CENTER
+const DEFAULT_CENTER={
+sender:"",
+days:3,
+first:"Halo {nama},\n\nPerkenalkan, saya {pengirim}. Saya membantu bisnis di {kota} memiliki website profesional agar pelanggan lebih mudah menemukan informasi dan menghubungi Anda.\n\nBoleh saya buatkan contoh tampilan website untuk {nama}?\n\nJika tidak berkenan dihubungi, cukup balas pesan ini.\n\nTerima kasih,\n{pengirim}",
+follow:"Halo {nama},\n\nSaya {pengirim}, menindaklanjuti pesan sebelumnya soal website untuk {nama}. Kalau berkenan, saya bisa kirim contohnya.\n\nKalau belum membutuhkan, tidak apa-apa. Terima kasih.",
+history:[]
+};
+const MAX_FOLLOWUP=2;
+let center=null,queue=[],queuePos=0,shownKey="";
+const selected=new Set();
+
+const centerKey=()=>"leadhunter-center-"+currentUser.id;
+
+function getCenter(){
+if(center)return center;
+center={...DEFAULT_CENTER,history:[]};
+try{center={...center,...JSON.parse(localStorage.getItem(centerKey())||"{}")};}catch(e){}
+$("tplSender").value=center.sender;
+$("tplFirst").value=center.first;
+$("tplFollow").value=center.follow;
+$("tplDays").value=center.days;
+return center;
+}
+
+function saveCenter(){
+try{localStorage.setItem(centerKey(),JSON.stringify(center));return true;}
+catch(e){alert("Browser tidak bisa menyimpan template dan riwayat. Cek mode samaran atau ruang penyimpanan.");return false;}
+}
+
+function resetCenter(){
+center=null;queue=[];queuePos=0;shownKey="";selected.clear();
+$("queueCard").classList.add("hidden");
+}
+
+const logsFor=id=>getCenter().history.filter(h=>h.leadId===id);
+
+function isMobile(raw){
+const p=normalizeWhatsAppPhone(raw);
+if(p.startsWith("62"))return p.startsWith("628")&&p.length>=10;
+return p.length>=8;
+}
+
+function isDue(lead){
+if(lead.status!=="Contacted")return false;
+const logs=logsFor(lead.id);
+if(!logs.length||logs.length>MAX_FOLLOWUP)return false;
+return Date.now()-logs[0].at>=getCenter().days*86400000;
+}
+
+function fillTemplate(text,lead){
+const values={nama:lead.business_name,kategori:lead.category||"bisnis",kota:lead.city||"daerah Anda",pengirim:getCenter().sender||"[Nama Anda]"};
+return text.replace(/\{(nama|kategori|kota|pengirim)\}/g,(m,k)=>values[k]);
+}
+
+function recipients(){
+const due=$("centerFilter").value==="due";
+return leads.filter(x=>
+(due?isDue(x):x.status==="New"||!x.status) &&
+normalizeWhatsAppPhone(x.phone).length>=8 &&
+(!$("mobileOnly").checked||isMobile(x.phone))
+);
+}
+
+function renderCenter(){
+if(!currentUser)return;
+getCenter();
+const list=recipients();
+const ids=new Set(list.map(x=>x.id));
+selected.forEach(id=>{if(!ids.has(id))selected.delete(id)});
+$("recipientList").innerHTML=list.map(x=>`<label class="checkrow"><input type="checkbox" data-id="${Number(x.id)}" ${selected.has(x.id)?"checked":""}><span>${esc(x.business_name)}<br><span class="muted">${esc(x.city||"-")} · ${esc(x.phone)}</span></span></label>`).join("")||"<p>Tidak ada lead dengan nomor yang cocok. Simpan lead dari Business Finder atau ubah filter.</p>";
+$("selectAll").checked=list.length>0&&selected.size===list.length;
+$("startQueue").textContent=`Mulai Antrean (${selected.size})`;
+
+const due=leads.filter(isDue);
+$("dueList").innerHTML=due.map(x=>`<p style="padding:9px;border-bottom:1px solid #26344d">${esc(x.business_name)} · ${esc(x.city||"-")}</p>`).join("")+(due.length?'<button onclick="openDue()" style="margin-top:12px">Kirim Follow-up</button>':"<p>Belum ada follow-up yang jatuh tempo.</p>");
+
+$("historyList").innerHTML=getCenter().history.slice(0,50).map(h=>`<div class="history"><b>${esc(h.name)}</b> · ${esc(h.type)}<br><span class="muted">${esc(new Date(h.at).toLocaleString("id-ID"))} · ${esc(h.phone)}</span>\n${esc(h.text)}</div>`).join("")||"<p>Belum ada pesan yang dicatat.</p>";
+
+renderQueue();
+}
+
+function renderQueue(){
+while(queuePos<queue.length&&!leads.some(x=>x.id===queue[queuePos]))queuePos++;
+const lead=leads.find(x=>x.id===queue[queuePos]);
+$("queueCard").classList.toggle("hidden",!lead);
+if(!lead){queue=[];queuePos=0;shownKey="";return;}
+const follow=lead.status==="Contacted";
+$("queueTitle").textContent=`${queuePos+1} dari ${queue.length}: ${lead.business_name}`;
+$("queueInfo").textContent=(follow?"Follow-up":"Penawaran awal")+" ke "+normalizeWhatsAppPhone(lead.phone);
+const key=queuePos+"-"+lead.id;
+if(key!==shownKey){
+shownKey=key;
+$("queueText").value=fillTemplate(follow?center.follow:center.first,lead);
+}
+updateWaLink();
+}
+
+function updateWaLink(){
+const lead=leads.find(x=>x.id===queue[queuePos]);
+if(lead)$("queueWa").href=`https://wa.me/${normalizeWhatsAppPhone(lead.phone)}?text=${encodeURIComponent($("queueText").value)}`;
+}
+
+function openDue(){
+$("centerFilter").value="due";
+selected.clear();
+recipients().forEach(x=>selected.add(x.id));
+document.querySelector('[data-page="center"]').click();
+}
+
+$("queueText").oninput=updateWaLink;
+$("centerFilter").onchange=()=>{selected.clear();renderCenter()};
+$("mobileOnly").onchange=renderCenter;
+$("selectAll").onchange=e=>{
+selected.clear();
+if(e.target.checked)recipients().forEach(x=>selected.add(x.id));
+renderCenter();
+};
+$("recipientList").onchange=e=>{
+const id=recipients().find(x=>String(x.id)===e.target.dataset.id)?.id;
+if(id===undefined)return;
+e.target.checked?selected.add(id):selected.delete(id);
+renderCenter();
+};
+$("startQueue").onclick=()=>{
+if(!selected.size)return alert("Pilih minimal satu lead.");
+if(!getCenter().sender)return alert("Isi Nama pengirim di Template pesan, lalu Simpan Template.");
+queue=recipients().filter(x=>selected.has(x.id)).map(x=>x.id);
+queuePos=0;shownKey="";
+renderQueue();
+$("queueCard").scrollIntoView();
+};
+$("queueSkip").onclick=()=>{queuePos++;renderQueue()};
+$("queueStop").onclick=()=>{queue=[];renderQueue()};
+$("queueSent").onclick=async()=>{
+const lead=leads.find(x=>x.id===queue[queuePos]);
+if(!lead)return;
+const btn=$("queueSent");
+btn.disabled=true;
+try{
+const type=lead.status==="Contacted"?"Follow-up":"Penawaran awal";
+const text=$("queueText").value;
+const {error}=await db.from("leads").update({status:"Contacted"}).eq("id",lead.id);
+if(error)throw error;
+getCenter().history.unshift({leadId:lead.id,name:lead.business_name,phone:normalizeWhatsAppPhone(lead.phone),type,text,at:Date.now()});
+center.history=center.history.slice(0,500);
+saveCenter();
+selected.delete(lead.id);
+queuePos++;
+await loadLeads();
+}catch(err){alert("Gagal menyimpan status: "+(err.message||err));}
+finally{btn.disabled=false}
+};
+$("saveTpl").onclick=()=>{
+getCenter();
+const first=$("tplFirst").value.trim(),follow=$("tplFollow").value.trim();
+if(!first||!follow)return alert("Template tidak boleh kosong.");
+center.sender=$("tplSender").value.trim();
+center.first=first;
+center.follow=follow;
+center.days=Math.max(1,Number($("tplDays").value)||3);
+if(!saveCenter())return;
+shownKey="";
+renderCenter();
+alert("Template tersimpan.");
 };
 
 async function loadSupabaseLibrary(){
