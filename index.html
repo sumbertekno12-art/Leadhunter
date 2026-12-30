@@ -64,6 +64,9 @@ textarea{min-height:140px}
 summary{cursor:pointer;font-weight:bold}
 details[open] summary{margin-bottom:14px}
 .history{padding:10px 0;border-bottom:1px solid #29364b;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:grid;place-items:center;padding:14px;z-index:10}
+.modal .card{width:100%;max-width:640px;max-height:92vh;overflow-y:auto;margin:0}
+.modal textarea{height:52vh}
 </style>
 </head>
 <body>
@@ -173,13 +176,13 @@ details[open] summary{margin-bottom:14px}
 </div>
 <div><label>Radius pencarian</label>
 <select id="searchRadius">
-<option value="3000">3 km</option>
-<option value="5000" selected>5 km</option>
-<option value="10000">10 km</option>
-<option value="15000">15 km</option>
+<option value="15000" selected>15 km</option>
+<option value="40000">40 km</option>
+<option value="80000">80 km</option>
 </select>
 </div>
 </div>
+<label class="inline"><input type="checkbox" id="phoneOnly" checked> Hanya bisnis yang punya nomor telepon (lebih cepat)</label>
 <button id="searchButton" type="submit">Find Businesses</button>
 </form>
 <p id="searchStatus" style="margin-top:13px"></p>
@@ -256,6 +259,15 @@ details[open] summary{margin-bottom:14px}
 </section>
 </main>
 </div>
+<div id="promptModal" class="modal hidden">
+<div class="card">
+<h2 id="promptTitle"></h2>
+<p class="muted">Cek dan lengkapi dulu, lalu salin ke AI pembuat website.</p>
+<textarea id="promptText"></textarea>
+<div class="actions"><button id="promptCopy">Salin Prompt</button><button id="promptClose" class="secondary">Tutup</button></div>
+</div>
+</div>
+
 <script>
 window.addEventListener("error",e=>{const box=document.getElementById("message");if(box)box.textContent="JavaScript error: "+(e.message||"unknown error");});
 window.addEventListener("unhandledrejection",e=>{const box=document.getElementById("message");if(box)box.textContent="App error: "+(e.reason?.message||e.reason||"unknown error");});
@@ -333,9 +345,14 @@ if(btn.dataset.page==="center")renderCenter();
 });
 
 async function loadLeads(){
-const {data,error}=await db.from("leads").select("*").order("created_at",{ascending:false});
+let all=[];
+for(let from=0;;from+=1000){
+const {data,error}=await db.from("leads").select("*").order("created_at",{ascending:false}).range(from,from+999);
 if(error){alert("Gagal memuat leads: "+error.message);return}
-leads=data||[];
+all=all.concat(data||[]);
+if(!data||data.length<1000)break;
+}
+leads=all;
 renderDashboard();
 renderLeads();
 renderCenter();
@@ -359,7 +376,7 @@ $("leadsTable").innerHTML=filtered.map(x=>`
 <td>${esc(x.phone||"-")}</td>
 <td>${x.website?`<a style="color:#8ca8ff" target="_blank" rel="noopener" href="${esc(x.website)}">Open</a>`:"-"}</td>
 <td><select onchange="updateStatus(${Number(x.id)},this.value)">${["New","Contacted","Replied","Deal","Not Interested"].map(s=>`<option ${x.status===s?"selected":""}>${s}</option>`).join("")}</select></td>
-<td><button class="danger" onclick="deleteLead(${Number(x.id)})">Delete</button></td>
+<td><button class="secondary" onclick="promptForLead(${Number(x.id)})">Prompt</button> <button class="danger" onclick="deleteLead(${Number(x.id)})">Delete</button></td>
 </tr>`).join("");
 $("leadsEmpty").classList.toggle("hidden",filtered.length>0);
 }
@@ -443,7 +460,7 @@ tourism:[["tourism","attraction"],["tourism","museum"],["tourism","theme_park"]]
 };
 
 function getTags(tags){
-const phone=tags.phone||tags["contact:phone"]||tags.mobile||"";
+const phone=tags["contact:whatsapp"]||tags.mobile||tags["contact:mobile"]||tags.phone||tags["contact:phone"]||"";
 const website=tags.website||tags["contact:website"]||"";
 const address=[
 tags["addr:street"],tags["addr:housenumber"],
@@ -466,13 +483,14 @@ async function findBusinesses(city,country,radius,category){
   if(!geoData.length)throw new Error("Kota tidak ditemukan. Periksa nama kota dan negara.");
   const lat=Number(geoData[0].lat),lon=Number(geoData[0].lon);
   const tags=categoryTags[category]||categoryTags.all;
-  const filters=tags.map(([key,val])=>`nwr(around:${radius},${lat},${lon})["${key}"]${val==="*"?"":`["${key}"="${val}"]`};`).join("\n");
-  const query=`[out:json][timeout:18];(${filters});out center tags 80;`;
+  const phoneFilter=$("phoneOnly").checked?'[~"^(phone|mobile|contact:phone|contact:mobile|contact:whatsapp)$"~"."]':"";
+  const filters=tags.map(([key,val])=>`nwr(around:${radius},${lat},${lon})["${key}"${val==="*"?"":`="${val}"`}]["name"]${phoneFilter};`).join("\n");
+  const query=`[out:json][timeout:90];(${filters});out center tags 500;`;
   const endpoints=["https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter"];
   let data=null,lastError="Server OpenStreetMap sedang sibuk.";
   for(const endpoint of endpoints){
     try{
-      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(15000)});
+      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(100000)});
       if(!response.ok){
         let detail="";
         try{detail=(await response.text()).slice(0,180).replace(/\s+/g," ");}catch(e){}
@@ -488,7 +506,7 @@ async function findBusinesses(city,country,radius,category){
   if(data.remark)throw new Error("Overpass menolak query: "+data.remark);
   return (data.elements||[]).map(el=>{
     const t=el.tags||{},point=el.center||el,info=getTags(t);
-    return {business_name:t.name||t.brand||t.operator||"",category:businessCategory(t),city, country,phone:info.phone,website:info.website,address:info.address,lat:point.lat,lon:point.lon,osm_type:el.type,osm_id:el.id};
+    return {business_name:t.name||t.brand||t.operator||"",category:businessCategory(t),city, country,phone:info.phone,website:info.website,address:info.address,hours:t.opening_hours||"",lat:point.lat,lon:point.lon,osm_type:el.type,osm_id:el.id};
   }).filter(x=>x.business_name);
 }
 $("searchForm").onsubmit=async e=>{
@@ -496,18 +514,18 @@ e.preventDefault();
 const btn=$("searchButton");
 btn.disabled=true;
 btn.textContent="Searching...";
-$("searchStatus").textContent="Mencari lokasi dan bisnis...";
+const radius=Number($("searchRadius").value);
+$("searchStatus").textContent=radius>15000?"Mencari di area luas, bisa sampai beberapa menit...":"Mencari lokasi dan bisnis...";
 $("searchResults").innerHTML="";
 $("saveAllBtn").classList.add("hidden");
 searchResults=[];
 try{
 const city=$("searchCity").value.trim();
 const country=$("searchCountry").value.trim();
-const radius=Number($("searchRadius").value);
 const category=$("searchCategory").value;
 searchResults=await findBusinesses(city,country,radius,category);
 $("searchStatus").textContent="Pencarian selesai.";
-$("resultCount").textContent=searchResults.length+" bisnis ditemukan.";
+$("resultCount").textContent=searchResults.length+" bisnis ditemukan."+(searchResults.length>=450?" Hasil dibatasi 500, pilih kategori atau radius lebih kecil agar tidak terpotong.":"");
 renderSearchResults();
 }catch(err){
 $("searchStatus").textContent="Pencarian gagal: "+err.message;
@@ -559,6 +577,7 @@ $("searchResults").innerHTML=searchResults.map((x,i)=>`
 <span class="badge">${x.website?"Website tercatat":"Website tidak tercatat"}</span>
 <div class="result-actions">
 <button onclick="saveSearchResult(${i},this)">Save Lead</button>
+<button class="secondary" onclick="showPrompt(searchResults[${i}])">Prompt Website</button>
 ${x.phone?`<button class="secondary" onclick="openWhatsAppForLead(${i})">WhatsApp + Pesan</button>`:""}
 </div>
 </div>`).join("");
@@ -780,6 +799,71 @@ if(!saveCenter())return;
 shownKey="";
 renderCenter();
 alert("Template tersimpan.");
+};
+
+// BOT PROMPT WEBSITE
+const PROMPT_TYPES=[
+[/restaurant|cafe|fast_food|bakery|food/i,"Restoran atau kafe","daftar menu per kategori, foto makanan, tombol reservasi atau pesan lewat WhatsApp","hangat dan menggugah selera"],
+[/hotel|guest_house|motel|hostel/i,"Penginapan","tipe kamar, fasilitas, galeri, tombol cek ketersediaan lewat WhatsApp","tenang dan nyaman"],
+[/clinic|doctor|dentist|pharmacy|health/i,"Layanan kesehatan","daftar layanan, profil tenaga medis, jadwal praktik, tombol buat janji","bersih dan menenangkan"],
+[/beauty|hairdresser/i,"Salon atau kecantikan","daftar perawatan, galeri hasil, tombol booking","elegan dan segar"],
+[/hardware|doityourself|building|trade/i,"Toko bangunan","katalog material per kategori, info pengiriman, tombol minta penawaran harga","kokoh dan lugas"],
+[/car_repair|motorcycle|tyres|car_wash/i,"Bengkel atau otomotif","daftar servis, keunggulan bengkel, tombol booking servis","sporty dan tegas"],
+[/laundry|dry_cleaning/i,"Laundry","daftar layanan dan paket, alur antar jemput, tombol pesan jemput","bersih dan cerah"],
+[/pet|veterinary/i,"Pet shop atau hewan","katalog produk dan layanan grooming, galeri hewan, tombol WhatsApp","ceria dan ramah"],
+[/supermarket|convenience|shop|clothes|furniture|electronics/i,"Toko retail","kategori produk, produk unggulan, promo, tombol pesan lewat WhatsApp","cerah dan mudah dijelajahi"]
+];
+
+function buildWebsitePrompt(x){
+const found=PROMPT_TYPES.find(t=>t[0].test(x.category||""));
+const [,type,sections,style]=found||[null,x.category||"Bisnis lokal","daftar produk atau layanan, keunggulan, galeri, tombol hubungi","profesional dan bersih"];
+const phone=normalizeWhatsAppPhone(x.phone);
+const map=x.lat&&x.lon?`https://www.google.com/maps?q=${x.lat},${x.lon}`:"";
+const info=[
+["Nama",x.business_name],["Jenis usaha",type+(x.category?` (${x.category})`:"")],
+["Lokasi",[x.city,x.country].filter(Boolean).join(", ")],["Alamat",x.address],["Jam buka",x.hours],
+["Telepon",x.phone],["Website lama",x.website],["Titik peta",map]
+].map(([k,v])=>`- ${k}: ${v||"belum ada data"}`).join("\n");
+return `Buatkan website satu halaman untuk bisnis berikut, dalam satu file index.html (HTML, CSS, JavaScript) berbahasa Indonesia.
+
+INFORMASI BISNIS
+${info}
+
+ISI HALAMAN
+- Bagian pembuka dengan nama bisnis dan tombol utama
+- ${sections}
+- Lokasi, jam buka, dan kontak
+
+DESAIN
+- Nuansa ${style}
+- Utamakan tampilan HP, ringan, dan mudah dibaca
+- ${isMobile(x.phone)?`Tombol WhatsApp melayang ke https://wa.me/${phone} dengan pesan awal yang menyebut ${x.business_name}`:"Tombol kontak. Nomor WhatsApp belum dipastikan, beri tempat untuk diisi"}
+
+ATURAN
+- Jangan mengarang harga, testimoni, rating, alamat, atau jam buka. Data yang belum ada diberi tanda [isi nanti]
+- Tandai website ini sebagai contoh/demo
+
+Setelah website selesai, buatkan juga draf pesan WhatsApp singkat untuk menawarkan demo ini ke pemilik ${x.business_name}.`;
+}
+
+function showPrompt(x){
+$("promptTitle").textContent="Prompt: "+x.business_name;
+$("promptText").value=buildWebsitePrompt(x);
+$("promptModal").classList.remove("hidden");
+}
+
+function promptForLead(id){
+const lead=leads.find(x=>x.id===id);
+if(!lead)return;
+const extra=searchResults.find(r=>r.business_name===lead.business_name&&r.city===lead.city);
+showPrompt({...extra,...lead});
+}
+
+$("promptClose").onclick=()=>$("promptModal").classList.add("hidden");
+$("promptCopy").onclick=async()=>{
+try{await navigator.clipboard.writeText($("promptText").value);}
+catch(e){$("promptText").select();document.execCommand("copy");}
+alert("Prompt disalin.");
 };
 
 async function loadSupabaseLibrary(){
