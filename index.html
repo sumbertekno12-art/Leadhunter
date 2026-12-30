@@ -409,32 +409,24 @@ async function findBusinesses(city,country,radius,category){
   const lat=Number(geoData[0].lat),lon=Number(geoData[0].lon);
   const tags=categoryTags[category]||categoryTags.all;
   const filters=tags.map(([key,val])=>`nwr(around:${radius},${lat},${lon})["${key}"]${val==="*"?"":`["${key}"="${val}"]`};`).join("\n");
-  const query=`[out:json][timeout:18];(${filters});out center tags 60;`;
-  const endpoints=[
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.nchc.org.tw/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter"
-  ];
-  const attempts=endpoints.map(async endpoint=>{
-    const response=await fetch(endpoint,{
-      method:"POST",
-      headers:{"Content-Type":"application/x-www-form-urlencoded"},
-      body:"data="+encodeURIComponent(query),
-      signal:AbortSignal.timeout(18000)
-    });
-    if(!response.ok)throw new Error("HTTP "+response.status+" dari "+new URL(endpoint).hostname);
-    const result=await response.json();
-    if(result.remark)throw new Error(result.remark);
-    return result;
-  });
-  let data;
-  try{
-    data=await Promise.any(attempts);
-  }catch(err){
-    const reasons=(err.errors||[]).map(x=>x.message||"gagal").slice(0,3).join("; ");
-    throw new Error("Semua server Overpass gagal/timeout. "+reasons);
+  const query=`[out:json][timeout:18];(${filters});out center tags 80;`;
+  const endpoints=["https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter"];
+  let data=null,lastError="Server OpenStreetMap sedang sibuk.";
+  for(const endpoint of endpoints){
+    try{
+      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(15000)});
+      if(!response.ok){
+        let detail="";
+        try{detail=(await response.text()).slice(0,180).replace(/\s+/g," ");}catch(e){}
+        lastError="Server OpenStreetMap merespons "+response.status+(detail?" ("+detail+")":"")+".";
+        continue;
+      }
+      data=await response.json();
+      if(data.remark)lastError="Overpass: "+data.remark;
+      break;
+    }catch(err){lastError=err.name==="TimeoutError"?"Server pencarian terlalu lama merespons.":(err.message||lastError);}
   }
+  if(!data)throw new Error(lastError+" Coba lagi beberapa saat.");
   if(data.remark)throw new Error("Overpass menolak query: "+data.remark);
   return (data.elements||[]).map(el=>{
     const t=el.tags||{},point=el.center||el,info=getTags(t);
@@ -468,6 +460,32 @@ btn.textContent="Find Businesses";
 }
 };
 
+function normalizeWhatsAppPhone(rawPhone){
+let phone=String(rawPhone||"").replace(/[^\d]/g,"");
+if(phone.startsWith("00"))phone=phone.slice(2);
+if(phone.startsWith("0"))phone="62"+phone.slice(1);
+return phone;
+}
+
+function buildOutreachMessage(business,sender,lang){
+const name=business||"tim";
+const from=sender||"Saya";
+if(lang==="en")return `Hello ${name},\n\nMy name is ${from}. I help businesses improve their online presence with a professional website that makes it easier for customers to find information and contact you.\n\nI would be happy to prepare a simple demo website for your business. Would you be interested in seeing it?\n\nThank you,\n${from}`;
+if(lang==="ms")return `Hai ${name},\n\nNama saya ${from}. Saya membantu perniagaan meningkatkan kehadiran dalam talian melalui laman web profesional supaya pelanggan lebih mudah mendapatkan maklumat dan menghubungi anda.\n\nSaya boleh sediakan demo ringkas laman web untuk perniagaan anda. Adakah anda berminat untuk melihatnya?\n\nTerima kasih,\n${from}`;
+return `Halo ${name},\n\nPerkenalkan, saya ${from}. Saya membantu bisnis memiliki website profesional agar pelanggan lebih mudah menemukan informasi dan menghubungi bisnis Anda.\n\nSaya bisa membuatkan demo website sederhana untuk bisnis Anda terlebih dahulu. Apakah Anda tertarik untuk melihat demonya?\n\nTerima kasih,\n${from}`;
+}
+
+function openWhatsAppForLead(index){
+const lead=searchResults[index];
+if(!lead||!lead.phone)return;
+const phone=normalizeWhatsAppPhone(lead.phone);
+if(!phone||phone.length<8){alert("Nomor WhatsApp tidak valid. Periksa nomor bisnis ini terlebih dahulu.");return;}
+const sender=$("msgSender").value.trim();
+const lang=$("msgLanguage").value;
+const message=buildOutreachMessage(lead.business_name,sender,lang);
+window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,"_blank","noopener");
+}
+
 function renderSearchResults(){
 if(!searchResults.length){
 $("searchResults").innerHTML="<p>Bisnis tidak ditemukan. Coba kategori atau radius lain.</p>";
@@ -483,7 +501,7 @@ $("searchResults").innerHTML=searchResults.map((x,i)=>`
 <span class="badge">${x.website?"Website tercatat":"Website tidak tercatat"}</span>
 <div class="result-actions">
 <button onclick="saveSearchResult(${i},this)">Save Lead</button>
-${x.phone?`<button class="secondary" onclick="window.open('https://wa.me/'+${JSON.stringify(x.phone.replace(/\D/g,""))},'_blank')">WhatsApp</button>`:""}
+${x.phone?`<button class="secondary" onclick="openWhatsAppForLead(${i})">WhatsApp + Pesan</button>`:""}
 </div>
 </div>`).join("");
 $("saveAllBtn").classList.remove("hidden");
@@ -523,15 +541,7 @@ $("generateBtn").onclick=()=>{
 const business=$("msgBusiness").value.trim()||"[Nama Bisnis]";
 const sender=$("msgSender").value.trim()||"[Nama Anda]";
 const lang=$("msgLanguage").value;
-let message="";
-if(lang==="en"){
-message=`Hello ${business},\n\nMy name is ${sender}. I help businesses improve their online presence with a professional website that makes it easier for customers to find information and contact you.\n\nI would be happy to prepare a simple demo website for your business. Would you be interested in seeing it?\n\nThank you,\n${sender}`;
-}else if(lang==="ms"){
-message=`Hai ${business},\n\nNama saya ${sender}. Saya membantu perniagaan meningkatkan kehadiran dalam talian melalui laman web profesional supaya pelanggan lebih mudah mendapatkan maklumat dan menghubungi anda.\n\nSaya boleh sediakan demo ringkas laman web untuk perniagaan anda. Adakah anda berminat untuk melihatnya?\n\nTerima kasih,\n${sender}`;
-}else{
-message=`Halo ${business},\n\nPerkenalkan, saya ${sender}. Saya membantu bisnis memiliki website profesional agar pelanggan lebih mudah menemukan informasi dan menghubungi bisnis Anda.\n\nSaya bisa membuatkan demo website sederhana untuk bisnis Anda terlebih dahulu. Apakah Anda tertarik untuk melihat demonya?\n\nTerima kasih,\n${sender}`;
-}
-$("generatedMessage").value=message;
+$("generatedMessage").value=buildOutreachMessage(business,sender,lang);
 };
 
 $("copyBtn").onclick=async()=>{
