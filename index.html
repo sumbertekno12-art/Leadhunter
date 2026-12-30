@@ -519,4 +519,88 @@ btn.disabled=true;
 let saved=0,duplicates=0,failed=0;
 for(const item of searchResults){
 try{
-const result=await saveLea
+const result=await saveLead(item);
+if(result==="saved")saved++; else duplicates++;
+}catch(e){failed++}
+}
+await loadLeads();
+btn.disabled=false;
+btn.textContent="Save All Leads";
+alert(`Selesai!\nTersimpan: ${saved}\nDuplikat dilewati: ${duplicates}\nGagal: ${failed}`);
+};
+
+$("generateBtn").onclick=()=>{
+const business=$("msgBusiness").value.trim()||"[Nama Bisnis]";
+const sender=$("msgSender").value.trim()||"[Nama Anda]";
+const lang=$("msgLanguage").value;
+let message="";
+if(lang==="en"){
+message=`Hello ${business},\n\nMy name is ${sender}. I help businesses improve their online presence with a professional website that makes it easier for customers to find information and contact you.\n\nI would be happy to prepare a simple demo website for your business. Would you be interested in seeing it?\n\nThank you,\n${sender}`;
+}else if(lang==="ms"){
+message=`Hai ${business},\n\nNama saya ${sender}. Saya membantu perniagaan meningkatkan kehadiran dalam talian melalui laman web profesional supaya pelanggan lebih mudah mendapatkan maklumat dan menghubungi anda.\n\nSaya boleh sediakan demo ringkas laman web untuk perniagaan anda. Adakah anda berminat untuk melihatnya?\n\nTerima kasih,\n${sender}`;
+}else{
+message=`Halo ${business},\n\nPerkenalkan, saya ${sender}. Saya membantu bisnis memiliki website profesional agar pelanggan lebih mudah menemukan informasi dan menghubungi bisnis Anda.\n\nSaya bisa membuatkan demo website sederhana untuk bisnis Anda terlebih dahulu. Apakah Anda tertarik untuk melihat demonya?\n\nTerima kasih,\n${sender}`;
+}
+$("generatedMessage").value=message;
+};
+
+$("copyBtn").onclick=async()=>{
+const text=$("generatedMessage").value;
+if(!text)return alert("Buat pesan terlebih dahulu.");
+try{
+await navigator.clipboard.writeText(text);
+alert("Pesan berhasil disalin.");
+}catch(e){
+$("generatedMessage").select();
+document.execCommand("copy");
+alert("Pesan disalin.");
+}
+};
+
+async function loadSupabaseLibrary(){
+if(window.supabase?.createClient)return;
+const urls=[
+"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+"https://unpkg.com/@supabase/supabase-js@2"
+];
+let lastError;
+for(const url of urls){
+try{
+await new Promise((resolve,reject)=>{
+const script=document.createElement("script");
+script.src=url;
+script.onload=resolve;
+script.onerror=()=>reject(new Error("Tidak bisa memuat library Supabase dari "+url));
+document.head.appendChild(script);
+});
+if(window.supabase?.createClient)return;
+throw new Error("Library termuat tetapi fungsi createClient tidak ditemukan.");
+}catch(e){lastError=e}
+}
+throw lastError||new Error("Library Supabase gagal dimuat.");
+}
+
+async function initializeApp(){
+try{
+showMessage("Menghubungkan ke layanan login...");
+await loadSupabaseLibrary();
+db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const {data,error}=await db.auth.getSession();
+if(error)throw error;
+if(data.session){
+currentUser=data.session.user;
+showApp();
+}else{
+showAuth();
+showMessage("");
+}
+}catch(err){
+showAuth();
+showMessage("Gagal menghubungkan login: "+(err.message||String(err)));
+console.error(err);
+}
+}
+initializeApp();
+</script>
+</body>
+</html>
