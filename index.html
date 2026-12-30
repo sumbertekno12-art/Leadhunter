@@ -1,563 +1,532 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LeadHunter | Business Lead Management</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: Arial, sans-serif;
-      background: #080d18;
-      color: #e8eefc;
-      min-height: 100vh;
-    }
-    button, input, select, textarea { font: inherit; }
-    button { cursor: pointer; }
-    .hidden { display: none !important; }
-    .auth {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-    }
-    .card {
-      background: #111a2b;
-      border: 1px solid #25344d;
-      border-radius: 16px;
-      padding: 24px;
-    }
-    .auth .card { width: 100%; max-width: 400px; }
-    h1 { font-size: 28px; margin-bottom: 8px; }
-    h2 { font-size: 20px; margin-bottom: 18px; }
-    p { color: #91a2bd; line-height: 1.5; }
-    .muted { color: #91a2bd; font-size: 13px; }
-    input, select, textarea {
-      width: 100%;
-      background: #0b1322;
-      border: 1px solid #2b3a53;
-      border-radius: 9px;
-      color: white;
-      padding: 12px;
-      margin: 7px 0 14px;
-      outline: none;
-    }
-    input:focus, select:focus, textarea:focus {
-      border-color: #658cff;
-    }
-    button {
-      border: 0;
-      border-radius: 9px;
-      padding: 11px 15px;
-      background: #5578f5;
-      color: white;
-      font-weight: bold;
-    }
-    button.secondary { background: #25344d; }
-    button.danger { background: #a83c50; }
-    button:hover { opacity: .88; }
-    .auth button { width: 100%; margin-top: 5px; }
-    .auth-switch {
-      background: none;
-      color: #8ca8ff;
-      margin-top: 12px;
-      width: 100%;
-    }
-    #message {
-      font-size: 13px;
-      margin-top: 12px;
-      color: #ffcf78;
-      overflow-wrap: anywhere;
-    }
-    .app { display: flex; min-height: 100vh; }
-    aside {
-      width: 230px;
-      background: #0d1525;
-      border-right: 1px solid #1e2b40;
-      padding: 24px 15px;
-      flex-shrink: 0;
-    }
-    .brand { font-size: 22px; font-weight: bold; margin-bottom: 35px; }
-    .brand span { color: #6c91ff; }
-    nav button {
-      width: 100%;
-      text-align: left;
-      margin: 5px 0;
-      background: transparent;
-      color: #9cabc2;
-    }
-    nav button.active { background: #1d2d4b; color: white; }
-    main { flex: 1; padding: 28px; min-width: 0; }
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 15px;
-      margin-bottom: 25px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 15px;
-      margin-bottom: 22px;
-    }
-    .stat strong { display: block; font-size: 28px; margin-top: 12px; }
-    .panel { margin-bottom: 20px; }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 15px;
-    }
-    .form-grid .full { grid-column: 1 / -1; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 650px; }
-    th, td {
-      text-align: left;
-      padding: 13px 10px;
-      border-bottom: 1px solid #26334a;
-      font-size: 13px;
-    }
-    th { color: #91a2bd; }
-    td select { margin: 0; padding: 7px; min-width: 120px; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .actions button { padding: 8px 10px; font-size: 12px; }
-    .empty { padding: 25px; text-align: center; color: #91a2bd; }
-    .toolbar { display: flex; gap: 10px; margin-bottom: 15px; }
-    .toolbar input { margin: 0; }
-    textarea { min-height: 140px; resize: vertical; }
-    @media(max-width: 850px) {
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      aside { width: 190px; }
-      main { padding: 20px; }
-    }
-    @media(max-width: 600px) {
-      .app { display: block; }
-      aside { width: 100%; padding: 15px; }
-      .brand { margin-bottom: 12px; }
-      nav { display: flex; overflow-x: auto; gap: 5px; }
-      nav button { white-space: nowrap; width: auto; }
-      main { padding: 16px; }
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .form-grid { grid-template-columns: 1fr; }
-      .form-grid .full { grid-column: auto; }
-      .topbar { align-items: flex-start; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LeadHunter v3</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#080d18;color:#e8eefc}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:9px;padding:11px 15px;background:#5578f5;color:white;font-weight:bold}
+button:disabled{opacity:.5;cursor:wait}
+.secondary{background:#25344d}
+.danger{background:#a83c50}
+.hidden{display:none!important}
+.card{background:#111a2b;border:1px solid #25344d;border-radius:14px;padding:20px;margin-bottom:18px}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 14px;background:#0b1322;border:1px solid #2b3a53;border-radius:8px;color:white}
+label{font-size:13px;color:#aab8ce}
+h1{font-size:26px;margin-bottom:8px}
+h2{font-size:19px;margin-bottom:16px}
+p{color:#91a2bd;line-height:1.5}
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth .card{width:100%;max-width:400px}
+.brand{font-size:23px;font-weight:bold;margin-bottom:28px}
+.brand span{color:#7796ff}
+.auth button{width:100%;margin-top:5px}
+.auth-switch{background:transparent;color:#91aaff}
+#message{font-size:13px;margin-top:12px;color:#ffce78}
+.app{display:flex;min-height:100vh}
+aside{width:220px;flex-shrink:0;background:#0d1525;padding:22px 14px;border-right:1px solid #25344d}
+nav button{display:block;width:100%;text-align:left;margin:5px 0;background:transparent;color:#aab8ce}
+nav button.active{background:#1d2d4b;color:white}
+main{padding:25px;flex:1;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat strong{display:block;font-size:27px;margin-top:12px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.full{grid-column:1/-1}
+.toolbar{display:flex;gap:10px;margin-bottom:14px}
+.toolbar input{margin:0}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #29364b;font-size:13px}
+th{color:#91a2bd}
+td select{margin:0;padding:7px}
+.results{display:grid;gap:10px}
+.result{background:#0c1525;border:1px solid #26364f;border-radius:10px;padding:14px}
+.result strong{display:block;margin-bottom:6px}
+.result p{font-size:13px;margin:4px 0}
+.result-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.result-actions button{font-size:12px;padding:8px 11px}
+.badge{display:inline-block;padding:4px 8px;border-radius:6px;background:#25344d;font-size:11px;margin-top:5px}
+.muted{font-size:12px;color:#91a2bd}
+textarea{min-height:140px}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.app{display:block}aside{width:100%;padding:13px}.brand{margin-bottom:12px}nav{display:flex;overflow-x:auto;gap:5px}nav button{white-space:nowrap;width:auto;display:inline-block}main{padding:15px}}
+@media(max-width:500px){.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.topbar{align-items:flex-start}.grid{gap:8px}.card{padding:15px}}
+</style>
 </head>
 <body>
 
 <section id="authScreen" class="auth">
-  <div class="card">
-    <div class="brand">Lead<span>Hunter</span></div>
-    <h1 id="authTitle">Welcome Back</h1>
-    <p>Business lead management dashboard.</p>
-    <form id="authForm">
-      <label>Email</label>
-      <input id="authEmail" type="email" placeholder="email@example.com" required>
-      <label>Password</label>
-      <input id="authPassword" type="password" placeholder="Password" required minlength="6">
-      <button id="authSubmit" type="submit">Login</button>
-    </form>
-    <button class="auth-switch" id="authSwitch" type="button">Belum punya akun? Daftar</button>
-    <div id="message"></div>
-  </div>
+<div class="card">
+<div class="brand">Lead<span>Hunter</span></div>
+<h1 id="authTitle">Welcome Back</h1>
+<p>Business lead management system.</p>
+<form id="authForm">
+<label>Email</label>
+<input id="authEmail" type="email" required>
+<label>Password</label>
+<input id="authPassword" type="password" minlength="6" required>
+<button id="authSubmit">Login</button>
+</form>
+<button class="auth-switch" id="authSwitch" type="button">Belum punya akun? Daftar</button>
+<div id="message"></div>
+</div>
 </section>
 
 <div id="appScreen" class="app hidden">
-  <aside>
-    <div class="brand">Lead<span>Hunter</span></div>
-    <nav>
-      <button class="active" data-page="dashboard">Dashboard</button>
-      <button data-page="leads">My Leads</button>
-      <button data-page="add">Add Lead</button>
-      <button data-page="search">Business Search</button>
-      <button data-page="message">Message Generator</button>
-      <button data-page="settings">Settings</button>
-    </nav>
-  </aside>
+<aside>
+<div class="brand">Lead<span>Hunter</span></div>
+<nav>
+<button class="active" data-page="dashboard">Dashboard</button>
+<button data-page="leads">My Leads</button>
+<button data-page="add">Add Lead</button>
+<button data-page="search">Business Finder</button>
+<button data-page="message">Message Generator</button>
+<button data-page="settings">Settings</button>
+</nav>
+</aside>
 
-  <main>
-    <div class="topbar">
-      <div>
-        <h1 id="pageTitle">Dashboard</h1>
-        <p class="muted">Manage your business prospects.</p>
-      </div>
-      <button class="secondary" id="logoutBtn">Logout</button>
-    </div>
+<main>
+<div class="topbar">
+<div><h1 id="pageTitle">Dashboard</h1><p class="muted">Find and manage business prospects.</p></div>
+<button class="secondary" id="logoutBtn">Logout</button>
+</div>
 
-    <section id="dashboardPage" class="page">
-      <div class="grid">
-        <div class="card stat"><p>Total Leads</p><strong id="totalCount">0</strong></div>
-        <div class="card stat"><p>New</p><strong id="newCount">0</strong></div>
-        <div class="card stat"><p>Contacted</p><strong id="contactedCount">0</strong></div>
-        <div class="card stat"><p>Replied</p><strong id="repliedCount">0</strong></div>
-      </div>
-      <div class="card panel">
-        <h2>Recent Leads</h2>
-        <div id="recentLeads" class="empty">Belum ada leads.</div>
-      </div>
-    </section>
+<section id="dashboardPage" class="page">
+<div class="grid">
+<div class="card stat"><p>Total Leads</p><strong id="totalCount">0</strong></div>
+<div class="card stat"><p>New</p><strong id="newCount">0</strong></div>
+<div class="card stat"><p>Contacted</p><strong id="contactedCount">0</strong></div>
+<div class="card stat"><p>Replied</p><strong id="repliedCount">0</strong></div>
+</div>
+<div class="card"><h2>Recent Leads</h2><div id="recentLeads"><p>Belum ada leads.</p></div></div>
+</section>
 
-    <section id="leadsPage" class="page hidden">
-      <div class="card panel">
-        <div class="toolbar">
-          <input id="leadSearch" placeholder="Cari nama bisnis, kota, kategori...">
-          <button id="exportBtn">Export CSV</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Business</th><th>Category</th><th>Location</th>
-                <th>Phone</th><th>Website</th><th>Status</th><th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="leadsTable"></tbody>
-          </table>
-        </div>
-        <div id="leadsEmpty" class="empty hidden">Tidak ada leads ditemukan.</div>
-      </div>
-    </section>
+<section id="leadsPage" class="page hidden">
+<div class="card">
+<div class="toolbar">
+<input id="leadSearch" placeholder="Cari nama bisnis, kota, kategori...">
+<button id="exportBtn">Export CSV</button>
+</div>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Business</th><th>Category</th><th>Location</th><th>Phone</th><th>Website</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="leadsTable"></tbody>
+</table>
+</div>
+<p id="leadsEmpty" class="hidden">Tidak ada leads ditemukan.</p>
+</div>
+</section>
 
-    <section id="addPage" class="page hidden">
-      <div class="card panel">
-        <h2>Add New Lead</h2>
-        <form id="leadForm">
-          <div class="form-grid">
-            <div>
-              <label>Business Name *</label>
-              <input id="businessName" required placeholder="Business name">
-            </div>
-            <div>
-              <label>Category</label>
-              <input id="category" placeholder="Hotel, Restaurant, Clinic...">
-            </div>
-            <div>
-              <label>City</label>
-              <input id="city" placeholder="City">
-            </div>
-            <div>
-              <label>Country</label>
-              <input id="country" placeholder="Country">
-            </div>
-            <div>
-              <label>Phone / WhatsApp</label>
-              <input id="phone" placeholder="+62...">
-            </div>
-            <div>
-              <label>Website</label>
-              <input id="website" type="url" placeholder="https://example.com">
-            </div>
-            <div class="full">
-              <label>Google Place ID (optional)</label>
-              <input id="placeId" placeholder="Google Place ID">
-            </div>
-          </div>
-          <button type="submit">Save Lead</button>
-        </form>
-      </div>
-    </section>
+<section id="addPage" class="page hidden">
+<div class="card">
+<h2>Add New Lead</h2>
+<form id="leadForm">
+<div class="formgrid">
+<div><label>Business Name *</label><input id="businessName" required></div>
+<div><label>Category</label><input id="category"></div>
+<div><label>City</label><input id="city"></div>
+<div><label>Country</label><input id="country"></div>
+<div><label>Phone</label><input id="phone"></div>
+<div><label>Website</label><input id="website" type="url"></div>
+<div class="full"><label>Google Place ID (optional)</label><input id="placeId"></div>
+</div>
+<button type="submit">Save Lead</button>
+</form>
+</div>
+</section>
 
-    <section id="searchPage" class="page hidden">
-      <div class="card panel">
-        <h2>Business Search</h2>
-        <p>Integrasi Google Places API belum dipasang. Untuk sementara, masukkan data bisnis melalui halaman Add Lead.</p>
-        <p style="margin-top:12px">Jangan melakukan scraping yang melanggar ketentuan penyedia data.</p>
-      </div>
-    </section>
+<section id="searchPage" class="page hidden">
+<div class="card">
+<h2>Business Finder</h2>
+<p>Cari prospek bisnis berdasarkan lokasi menggunakan OpenStreetMap.</p>
+<form id="searchForm">
+<div class="formgrid">
+<div><label>Negara</label><input id="searchCountry" placeholder="Indonesia" required></div>
+<div><label>Kota</label><input id="searchCity" placeholder="Jakarta" required></div>
+<div><label>Kategori bisnis</label>
+<select id="searchCategory">
+<option value="all">Semua bisnis</option>
+<option value="hotel">Hotel dan penginapan</option>
+<option value="restaurant">Restoran dan kafe</option>
+<option value="shop">Toko dan retail</option>
+<option value="clinic">Klinik dan kesehatan</option>
+<option value="beauty">Salon dan kecantikan</option>
+<option value="office">Kantor dan perusahaan</option>
+<option value="supermarket">Supermarket</option>
+<option value="tourism">Tempat wisata</option>
+</select>
+</div>
+<div><label>Radius pencarian</label>
+<select id="searchRadius">
+<option value="3000">3 km</option>
+<option value="5000" selected>5 km</option>
+<option value="10000">10 km</option>
+<option value="15000">15 km</option>
+</select>
+</div>
+</div>
+<button id="searchButton" type="submit">Find Businesses</button>
+</form>
+<p id="searchStatus" style="margin-top:13px"></p>
+</div>
 
-    <section id="messagePage" class="page hidden">
-      <div class="card panel">
-        <h2>Message Generator</h2>
-        <label>Nama Bisnis</label>
-        <input id="msgBusiness" placeholder="Contoh: ABC Hotel">
-        <label>Nama Pengirim</label>
-        <input id="msgSender" placeholder="Nama kamu">
-        <label>Bahasa</label>
-        <select id="msgLanguage">
-          <option value="id">Indonesia</option>
-          <option value="en">English</option>
-          <option value="ms">Bahasa Malaysia</option>
-        </select>
-        <button id="generateBtn">Generate Message</button>
-        <textarea id="generatedMessage" placeholder="Pesan akan muncul di sini..."></textarea>
-        <button class="secondary" id="copyBtn">Copy Message</button>
-      </div>
-    </section>
+<div class="card">
+<div class="topbar">
+<div><h2>Search Results</h2><p id="resultCount" class="muted">Belum ada pencarian.</p></div>
+<button id="saveAllBtn" class="hidden">Save All Leads</button>
+</div>
+<div id="searchResults" class="results"></div>
+</div>
+<p class="muted">Data © OpenStreetMap contributors. Hasil bergantung pada kelengkapan data dan ketersediaan server publik.</p>
+</section>
 
-    <section id="settingsPage" class="page hidden">
-      <div class="card panel">
-        <h2>Account Settings</h2>
-        <p id="accountEmail"></p>
-        <p style="margin-top:12px">LeadHunter v2. Data leads tersimpan di Supabase.</p>
-      </div>
-    </section>
-  </main>
+<section id="messagePage" class="page hidden">
+<div class="card">
+<h2>Message Generator</h2>
+<label>Nama Bisnis</label><input id="msgBusiness">
+<label>Nama Pengirim</label><input id="msgSender">
+<label>Bahasa</label>
+<select id="msgLanguage"><option value="id">Indonesia</option><option value="en">English</option><option value="ms">Malaysia</option></select>
+<button id="generateBtn">Generate Message</button>
+<textarea id="generatedMessage" placeholder="Pesan akan muncul di sini"></textarea>
+<button class="secondary" id="copyBtn">Copy Message</button>
+</div>
+</section>
+
+<section id="settingsPage" class="page hidden">
+<div class="card"><h2>Account Settings</h2><p id="accountEmail"></p><p style="margin-top:12px">LeadHunter v3 · OpenStreetMap Business Finder</p></div>
+</section>
+</main>
 </div>
 
 <script>
-  // SUPABASE CONFIGURATION
-  const SUPABASE_URL = "https://xnfrusaramsfbibhnlhg.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_vSc5tjINOhq0JW9I7vW-kg_ViwNdM5p";
+const SUPABASE_URL="https://xnfrusaramsfbibhnlhg.supabase.co";
+const SUPABASE_KEY="sb_publishable_vSc5tjINOhq0JW9I7vW-kg_ViwNdM5p";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
 
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser=null;
+let leads=[];
+let searchResults=[];
+let isRegister=false;
 
-  let currentUser = null;
-  let leads = [];
-  let isRegister = false;
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
 
-  const $ = id => document.getElementById(id);
+function showMessage(t){$("message").textContent=t}
 
-  function showMessage(text) {
-    $("message").textContent = text;
-  }
+function showApp(){
+$("authScreen").classList.add("hidden");
+$("appScreen").classList.remove("hidden");
+$("accountEmail").textContent=currentUser.email;
+loadLeads();
+}
 
-  function showApp() {
-    $("authScreen").classList.add("hidden");
-    $("appScreen").classList.remove("hidden");
-    $("accountEmail").textContent = currentUser.email;
-    loadLeads();
-  }
+function showAuth(){
+$("appScreen").classList.add("hidden");
+$("authScreen").classList.remove("hidden");
+}
 
-  function showAuth() {
-    $("appScreen").classList.add("hidden");
-    $("authScreen").classList.remove("hidden");
-  }
+$("authSwitch").onclick=()=>{
+isRegister=!isRegister;
+$("authTitle").textContent=isRegister?"Create Account":"Welcome Back";
+$("authSubmit").textContent=isRegister?"Register":"Login";
+$("authSwitch").textContent=isRegister?"Sudah punya akun? Login":"Belum punya akun? Daftar";
+showMessage("");
+};
 
-  $("authSwitch").addEventListener("click", () => {
-    isRegister = !isRegister;
-    $("authTitle").textContent = isRegister ? "Create Account" : "Welcome Back";
-    $("authSubmit").textContent = isRegister ? "Register" : "Login";
-    $("authSwitch").textContent = isRegister
-      ? "Sudah punya akun? Login"
-      : "Belum punya akun? Daftar";
-    showMessage("");
-  });
+$("authForm").onsubmit=async e=>{
+e.preventDefault();
+$("authSubmit").disabled=true;
+showMessage("Memproses...");
+try{
+const email=$("authEmail").value.trim();
+const password=$("authPassword").value;
+const r=isRegister
+?await db.auth.signUp({email,password})
+:await db.auth.signInWithPassword({email,password});
+if(r.error)throw r.error;
+if(r.data.session){currentUser=r.data.user;showApp()}
+else if(isRegister)showMessage("Pendaftaran berhasil. Periksa email untuk konfirmasi, lalu login.");
+}catch(err){showMessage(err.message)}
+finally{$("authSubmit").disabled=false}
+};
 
-  $("authForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const email = $("authEmail").value.trim();
-    const password = $("authPassword").value;
-    $("authSubmit").disabled = true;
-    showMessage("Memproses...");
+$("logoutBtn").onclick=async()=>{
+await db.auth.signOut();
+currentUser=null;
+showAuth();
+};
 
-    try {
-      let result;
-      if (isRegister) {
-        result = await db.auth.signUp({ email, password });
-      } else {
-        result = await db.auth.signInWithPassword({ email, password });
-      }
+document.querySelectorAll("nav button").forEach(btn=>{
+btn.onclick=()=>{
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+$(btn.dataset.page+"Page").classList.remove("hidden");
+$("pageTitle").textContent=btn.textContent;
+if(btn.dataset.page==="leads")renderLeads();
+};
+});
 
-      if (result.error) throw result.error;
+async function loadLeads(){
+const {data,error}=await db.from("leads").select("*").order("created_at",{ascending:false});
+if(error){alert("Gagal memuat leads: "+error.message);return}
+leads=data||[];
+renderDashboard();
+renderLeads();
+}
 
-      if (result.data.session) {
-        currentUser = result.data.user;
-        showApp();
-      } else if (isRegister) {
-        showMessage("Pendaftaran berhasil. Periksa email untuk konfirmasi, lalu login.");
-      }
-    } catch (err) {
-      showMessage(err.message || "Terjadi kesalahan.");
-    } finally {
-      $("authSubmit").disabled = false;
-    }
-  });
+function renderDashboard(){
+$("totalCount").textContent=leads.length;
+$("newCount").textContent=leads.filter(x=>(x.status||"").toLowerCase()==="new").length;
+$("contactedCount").textContent=leads.filter(x=>(x.status||"").toLowerCase()==="contacted").length;
+$("repliedCount").textContent=leads.filter(x=>(x.status||"").toLowerCase()==="replied").length;
+$("recentLeads").innerHTML=leads.slice(0,5).map(x=>`<p style="padding:9px;border-bottom:1px solid #26344d">${esc(x.business_name)} · ${esc(x.city||"-")} · ${esc(x.status||"New")}</p>`).join("")||"<p>Belum ada leads.</p>";
+}
 
-  $("logoutBtn").addEventListener("click", async () => {
-    await db.auth.signOut();
-    currentUser = null;
-    showAuth();
-  });
+function renderLeads(){
+const term=$("leadSearch").value.toLowerCase();
+const filtered=leads.filter(x=>[x.business_name,x.category,x.city,x.country,x.phone].some(v=>String(v||"").toLowerCase().includes(term)));
+$("leadsTable").innerHTML=filtered.map(x=>`
+<tr>
+<td>${esc(x.business_name)}</td><td>${esc(x.category||"-")}</td>
+<td>${esc([x.city,x.country].filter(Boolean).join(", ")||"-")}</td>
+<td>${esc(x.phone||"-")}</td>
+<td>${x.website?`<a style="color:#8ca8ff" target="_blank" rel="noopener" href="${esc(x.website)}">Open</a>`:"-"}</td>
+<td><select onchange="updateStatus(${Number(x.id)},this.value)">${["New","Contacted","Replied","Not Interested"].map(s=>`<option ${x.status===s?"selected":""}>${s}</option>`).join("")}</select></td>
+<td><button class="danger" onclick="deleteLead(${Number(x.id)})">Delete</button></td>
+</tr>`).join("");
+$("leadsEmpty").classList.toggle("hidden",filtered.length>0);
+}
+$("leadSearch").oninput=renderLeads;
 
-  document.querySelectorAll("nav button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
-      $(btn.dataset.page + "Page").classList.remove("hidden");
-      $("pageTitle").textContent = btn.textContent;
-      if (btn.dataset.page === "leads") renderLeads();
-    });
-  });
+async function saveLead(item){
+const duplicate=leads.some(x=>
+(x.business_name||"").trim().toLowerCase()===item.business_name.trim().toLowerCase() &&
+(x.city||"").trim().toLowerCase()===(item.city||"").trim().toLowerCase()
+);
+if(duplicate)return "duplicate";
 
-  async function loadLeads() {
-    const { data, error } = await db
-      .from("leads")
-      .select("*")
-      .order("created_at", { ascending: false });
+const payload={
+user_id:currentUser.id,
+business_name:item.business_name,
+category:item.category||"",
+city:item.city||"",
+country:item.country||"",
+phone:item.phone||"",
+website:item.website||"",
+google_place_id:null,
+has_website:!!item.website,
+status:"New"
+};
 
-    if (error) {
-      alert("Gagal memuat leads: " + error.message);
-      return;
-    }
+const {error}=await db.from("leads").insert(payload);
+if(error)throw error;
+return "saved";
+}
 
-    leads = data || [];
-    renderDashboard();
-    renderLeads();
-  }
+$("leadForm").onsubmit=async e=>{
+e.preventDefault();
+try{
+await saveLead({
+business_name:$("businessName").value.trim(),
+category:$("category").value.trim(),
+city:$("city").value.trim(),
+country:$("country").value.trim(),
+phone:$("phone").value.trim(),
+website:$("website").value.trim()
+});
+$("leadForm").reset();
+alert("Lead berhasil disimpan!");
+await loadLeads();
+document.querySelector('[data-page="leads"]').click();
+}catch(err){alert("Gagal menyimpan: "+err.message)}
+};
 
-  function renderDashboard() {
-    $("totalCount").textContent = leads.length;
-    $("newCount").textContent = leads.filter(x => x.status?.toLowerCase() === "new").length;
-    $("contactedCount").textContent = leads.filter(x => x.status?.toLowerCase() === "contacted").length;
-    $("repliedCount").textContent = leads.filter(x => x.status?.toLowerCase() === "replied").length;
+async function updateStatus(id,status){
+const {error}=await db.from("leads").update({status}).eq("id",id);
+if(error){alert(error.message);return}
+await loadLeads();
+}
 
-    const recent = leads.slice(0, 5);
-    $("recentLeads").innerHTML = recent.length
-      ? recent.map(x => `<p style="padding:10px;border-bottom:1px solid #26334a">${escapeHTML(x.business_name)} <span class="muted">· ${escapeHTML(x.city || "-")} · ${escapeHTML(x.status || "New")}</span></p>`).join("")
-      : "Belum ada leads.";
-  }
+async function deleteLead(id){
+if(!confirm("Hapus lead ini?"))return;
+const {error}=await db.from("leads").delete().eq("id",id);
+if(error){alert(error.message);return}
+await loadLeads();
+}
 
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;",
-      '"': "&quot;", "'": "&#39;"
-    })[c]);
-  }
+$("exportBtn").onclick=()=>{
+if(!leads.length)return alert("Belum ada data.");
+const cols=["business_name","category","city","country","phone","website","status"];
+const csv=[cols.join(","),...leads.map(x=>cols.map(k=>`"${String(x[k]??"").replace(/"/g,'""')}"`).join(","))].join("\n");
+const url=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
+const a=document.createElement("a");a.href=url;a.download="leadhunter-leads.csv";a.click();URL.revokeObjectURL(url);
+};
 
-  function renderLeads() {
-    const term = $("leadSearch").value.toLowerCase();
-    const filtered = leads.filter(x =>
-      [x.business_name, x.category, x.city, x.country, x.phone]
-        .some(v => String(v || "").toLowerCase().includes(term))
-    );
+// OPENSTREETMAP BUSINESS FINDER
+const categoryTags={
+all:[["shop","*"],["amenity","*"],["tourism","*"],["office","*"],["healthcare","*"]],
+hotel:[["tourism","hotel"],["tourism","guest_house"],["tourism","motel"],["tourism","hostel"]],
+restaurant:[["amenity","restaurant"],["amenity","cafe"],["amenity","fast_food"]],
+shop:[["shop","*"]],
+clinic:[["amenity","clinic"],["amenity","doctors"],["healthcare","clinic"],["healthcare","doctor"]],
+beauty:[["shop","beauty"],["shop","hairdresser"],["amenity","美容"]],
+office:[["office","*"]],
+supermarket:[["shop","supermarket"]],
+tourism:[["tourism","attraction"],["tourism","museum"],["tourism","theme_park"]]
+};
 
-    $("leadsTable").innerHTML = filtered.map(x => `
-      <tr>
-        <td>${escapeHTML(x.business_name)}</td>
-        <td>${escapeHTML(x.category || "-")}</td>
-        <td>${escapeHTML([x.city, x.country].filter(Boolean).join(", ") || "-")}</td>
-        <td>${escapeHTML(x.phone || "-")}</td>
-        <td>${x.website ? `<a href="${escapeHTML(x.website)}" target="_blank" rel="noopener" style="color:#8ca8ff">Open</a>` : "-"}</td>
-        <td>
-          <select onchange="updateStatus(${Number(x.id)}, this.value)">
-            ${["New", "Contacted", "Replied", "Not Interested"].map(s =>
-              `<option ${x.status === s ? "selected" : ""}>${s}</option>`
-            ).join("")}
-          </select>
-        </td>
-        <td><button class="danger" onclick="deleteLead(${Number(x.id)})">Delete</button></td>
-      </tr>
-    `).join("");
+function getTags(tags){
+const phone=tags.phone||tags["contact:phone"]||tags.mobile||"";
+const website=tags.website||tags["contact:website"]||"";
+const address=[
+tags["addr:street"],tags["addr:housenumber"],
+tags["addr:suburb"],tags["addr:city"]
+].filter(Boolean).join(", ");
+return {phone,website,address};
+}
 
-    $("leadsEmpty").classList.toggle("hidden", filtered.length > 0);
-  }
+function businessCategory(tags){
+return tags.amenity||tags.shop||tags.tourism||tags.healthcare||tags.office||"Business";
+}
 
-  $("leadSearch").addEventListener("input", renderLeads);
+async function findBusinesses(city,country,radius,category){
+const geoUrl="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&city="+encodeURIComponent(city)+"&country="+encodeURIComponent(country);
+const geoResponse=await fetch(geoUrl);
+if(!geoResponse.ok)throw new Error("Gagal mencari lokasi. Coba lagi nanti.");
+const geoData=await geoResponse.json();
+if(!geoData.length)throw new Error("Kota tidak ditemukan. Periksa nama kota dan negara.");
 
-  $("leadForm").addEventListener("submit", async e => {
-    e.preventDefault();
+const lat=Number(geoData[0].lat);
+const lon=Number(geoData[0].lon);
+const tags=categoryTags[category]||categoryTags.all;
+const filters=tags.map(([key,val])=>{
+const value=val==="*"?"":`["${key}"="${val}"]`;
+return `nwr(around:${radius},${lat},${lon})["${key}"]${val==="*"?"":`["${key}"="${val}"]`};`;
+}).join("\n");
 
-    const payload = {
-      user_id: currentUser.id,
-      business_name: $("businessName").value.trim(),
-      category: $("category").value.trim(),
-      city: $("city").value.trim(),
-      country: $("country").value.trim(),
-      phone: $("phone").value.trim(),
-      website: $("website").value.trim(),
-      google_place_id: $("placeId").value.trim() || null,
-      has_website: Boolean($("website").value.trim()),
-      status: "New"
-    };
+const query=`[out:json][timeout:35];(${filters});out center tags 100;`;
+const endpoints=[
+"https://overpass-api.de/api/interpreter",
+"https://overpass.kumi.systems/api/interpreter"
+];
+let response=null;
+let lastError=null;
+for(const endpoint of endpoints){
+try{
+response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(query)});
+if(response.ok)break;
+lastError=new Error("Server pencarian sedang sibuk.");
+response=null;
+}catch(err){lastError=err;response=null}
+}
+if(!response)throw lastError||new Error("Server pencarian tidak tersedia.");
+const data=await response.json();
 
-    const { error } = await db.from("leads").insert(payload);
+return data.elements.map(el=>{
+const t=el.tags||{};
+const point=el.center||el;
+const info=getTags(t);
+return {
+business_name:t.name||t.brand||t.operator||"",
+category:businessCategory(t),
+city:city,
+country:country,
+phone:info.phone,
+website:info.website,
+address:info.address,
+lat:point.lat,
+lon:point.lon,
+osm_type:el.type,
+osm_id:el.id
+};
+}).filter(x=>x.business_name);
+}
 
-    if (error) {
-      alert("Gagal menyimpan: " + error.message);
-      return;
-    }
+$("searchForm").onsubmit=async e=>{
+e.preventDefault();
+const btn=$("searchButton");
+btn.disabled=true;
+btn.textContent="Searching...";
+$("searchStatus").textContent="Mencari lokasi dan bisnis...";
+$("searchResults").innerHTML="";
+$("saveAllBtn").classList.add("hidden");
+searchResults=[];
+try{
+const city=$("searchCity").value.trim();
+const country=$("searchCountry").value.trim();
+const radius=Number($("searchRadius").value);
+const category=$("searchCategory").value;
+searchResults=await findBusinesses(city,country,radius,category);
+$("searchStatus").textContent="Pencarian selesai.";
+$("resultCount").textContent=searchResults.length+" bisnis ditemukan.";
+renderSearchResults();
+}catch(err){
+$("searchStatus").textContent="Pencarian gagal: "+err.message;
+$("resultCount").textContent="Tidak ada hasil.";
+}finally{
+btn.disabled=false;
+btn.textContent="Find Businesses";
+}
+};
 
-    $("leadForm").reset();
-    alert("Lead berhasil disimpan!");
-    await loadLeads();
-    document.querySelector('[data-page="leads"]').click();
-  });
+function renderSearchResults(){
+if(!searchResults.length){
+$("searchResults").innerHTML="<p>Bisnis tidak ditemukan. Coba kategori atau radius lain.</p>";
+return;
+}
+$("searchResults").innerHTML=searchResults.map((x,i)=>`
+<div class="result">
+<strong>${esc(x.business_name)}</strong>
+<p>${esc(x.category)} · ${esc(x.city)}, ${esc(x.country)}</p>
+<p>${esc(x.address||"Alamat tidak tersedia")}</p>
+<p>Telepon: ${esc(x.phone||"Tidak tersedia")}</p>
+<p>Website: ${x.website?`<a style="color:#8ca8ff" target="_blank" rel="noopener" href="${esc(x.website)}">${esc(x.website)}</a>`:"Belum tercatat"}</p>
+<span class="badge">${x.website?"Website tercatat":"Website tidak tercatat"}</span>
+<div class="result-actions">
+<button onclick="saveSearchResult(${i},this)">Save Lead</button>
+${x.phone?`<button class="secondary" onclick="window.open('https://wa.me/'+${JSON.stringify(x.phone.replace(/\D/g,""))},'_blank')">WhatsApp</button>`:""}
+</div>
+</div>`).join("");
+$("saveAllBtn").classList.remove("hidden");
+}
 
-  async function updateStatus(id, status) {
-    const { error } = await db.from("leads").update({ status }).eq("id", id);
-    if (error) {
-      alert(error.message);
-      return;
-    }
-    await loadLeads();
-  }
+async function saveSearchResult(i,button){
+const x=searchResults[i];
+button.disabled=true;
+try{
+const result=await saveLead(x);
+button.textContent=result==="duplicate"?"Already Saved":"Saved";
+if(result==="saved")await loadLeads();
+}catch(err){
+button.disabled=false;
+alert("Gagal menyimpan: "+err.message);
+}
+}
 
-  async function deleteLead(id) {
-    if (!confirm("Hapus lead ini?")) return;
-    const { error } = await db.from("leads").delete().eq("id", id);
-    if (error) {
-      alert(error.message);
-      return;
-    }
-    await loadLeads();
-  }
+$("saveAllBtn").onclick=async()=>{
+const btn=$("saveAllBtn");
+btn.disabled=true;
+let saved=0,duplicates=0,failed=0;
+for(const item of searchResults){
+try{
+const result=await saveLead(item);
+if(result==="saved")saved++;
+else duplicates++;
+}catch(e){failed++}
+}
+await loadLeads();
+btn.disabled=false;
+btn.textContent="Save All Leads";
+alert(`Selesai!\nTersimpan: ${saved}\nDuplikat dilewati: ${duplicates}\nGagal: ${failed}`);
+};
 
-  $("exportBtn").addEventListener("click", () => {
-    if (!leads.length) {
-      alert("Belum ada data untuk diekspor.");
-      return;
-    }
-
-    const columns = [
-      "business_name", "category", "city", "country",
-      "phone", "website", "status"
-    ];
-
-    const csv = [
-      columns.join(","),
-      ...leads.map(row => columns.map(key =>
-        `"${String(row[key] ?? "").replace(/"/g, '""')}"`
-      ).join(","))
-    ].join("\n");
-
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "leadhunter-leads.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  $("generateBtn").addEventListener("click", () => {
-    const business = $("msgBusiness").value.trim() || "[Nama Bisnis]";
-    const sender = $("msgSender").value.trim() || "[Nama Kamu]";
-    const language = $("msgLanguage").value;
-
-    const templates = {
-      id: `Halo ${business},\n\nSaya ${sender}. Saya melihat bisnis Anda dan ingin menawarkan bantuan untuk meningkatkan tampilan serta kredibilitas bisnis melalui website profesional.\n\nWebsite dapat membantu calon pelanggan mengenal layanan Anda, melihat informasi bisnis, dan menghubungi Anda dengan lebih mudah.\n\nSaya bisa membuatkan demo website terlebih dahulu agar Anda dapat melihat hasilnya sebelum memutuskan.\n\nApakah saya boleh mengirimkan demonya?\n\nTerima kasih,\n${sender}`,
-      en: `Hello ${business},\n\nMy name is ${sender}. I came across your business and would like to offer a professional website to help improve your online presence and make it easier for potential customers to discover your services.\n\nI can prepare a demo website first so you can review the design before making any decision.\n\nWould you be interested in seeing the demo?\n\nBest regards,\n${sender}`,
-      ms: `Salam ${business},\n\nSaya ${sender}. Saya tertarik untuk membantu meningkatkan kehadiran perniagaan anda melalui laman web profesional.\n\nLaman web boleh memudahkan pelanggan mendapatkan maklumat tentang perniagaan dan perkhidmatan anda.\n\nSaya boleh menyediakan demo laman web terlebih dahulu untuk anda lihat sebelum membuat keputusan.\n\nAdakah anda berminat untuk melihat demo tersebut?\n\nTerima kasih,\n${sender}`
-    };
-
-    $("generatedMessage").value = templates[language];
-  });
-
-  $("copyBtn").addEventListener("click", async () => {
-    const value = $("generatedMessage").value;
-    if (!value) return alert("Generate pesan terlebih dahulu.");
-    try {
-      await navigator.clipboard.writeText(value);
-      alert("Pesan berhasil disalin!");
-    } catch {
-      $("generatedMessage").select();
-      document.execCommand("copy");
-      alert("Pesan berhasil disalin!");
-    }
-  });
-
-  async function init() {
-    const { data } = await db.auth.getSession();
-    if (data.session) {
-      currentUser = data.session.user;
-      showApp();
-    }
-  }
-
-  init();
-</script>
-</body>
-</html>
+$("generateBtn").onclick=()=>{
+const business=$("msgBusi
