@@ -1,1 +1,286 @@
 
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadHunter | Lead Generation</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090d16;color:#e8edf7;font-family:Arial,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#0e1421;border-right:1px solid #202b3d;padding:25px 16px;flex-shrink:0}
+.logo{font-size:22px;font-weight:800;margin:10px 8px 35px;color:#65a9ff}
+.logo span{color:white}
+.label{font-size:10px;color:#687990;letter-spacing:2px;margin:25px 10px 12px}
+.nav{display:block;width:100%;text-align:left;padding:13px 12px;border:0;background:none;color:#98a7bd;border-radius:9px;margin:4px 0}
+.nav.active,.nav:hover{background:#1c2c46;color:#fff}
+.main{flex:1;padding:28px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;gap:12px}
+.top h1{font-size:25px}
+.sub{color:#8290a6;font-size:13px;margin-top:7px}
+.pill{background:#142b28;color:#55d6ad;border:1px solid #245344;padding:8px 12px;border-radius:20px;font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:25px}
+.card,.panel{background:#111a29;border:1px solid #243249;border-radius:13px;padding:19px}
+.card small{color:#91a0b6}
+.card strong{display:block;font-size:27px;margin-top:12px}
+.card .hint{font-size:11px;color:#6e9ee9;margin-top:8px}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:17px}
+.panel h2{font-size:16px;margin-bottom:18px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+input,select,textarea{background:#0b1220;border:1px solid #2a3b55;color:#fff;padding:12px;border-radius:8px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#5798f3}
+button.primary{background:#397ee9;color:white;border:0;border-radius:8px;padding:12px 16px;font-weight:bold}
+button.secondary{background:#1b2b43;color:#d9e8ff;border:1px solid #304762;border-radius:8px;padding:11px 14px}
+button.danger{background:#3b1c28;color:#ff9cae;border:0;border-radius:7px;padding:8px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field label{display:block;color:#94a5bd;font-size:12px;margin-bottom:7px}
+.field.full{grid-column:1/-1}
+.tablewrap{overflow-x:auto;margin-top:18px}
+table{width:100%;border-collapse:collapse;min-width:580px}
+th{text-align:left;color:#8495ad;font-size:11px;padding:13px 9px;border-bottom:1px solid #29374b}
+td{padding:14px 9px;border-bottom:1px solid #202c3e;font-size:12px}
+.status{padding:5px 8px;border-radius:12px;background:#1c3048;color:#8fc1ff;font-size:10px}
+.empty{text-align:center;color:#77869c;padding:30px}
+.hidden{display:none!important}
+.section{display:none}
+.section.active{display:block}
+.message{min-height:130px;resize:vertical;margin:12px 0}
+.note{font-size:12px;color:#8393aa;line-height:1.6;margin-top:12px}
+.mobilemenu{display:none}
+@media(max-width:850px){
+.sidebar{width:180px}
+.main{padding:19px}
+.cards{grid-template-columns:repeat(2,1fr)}
+.grid{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+.app{display:block}
+.sidebar{width:100%;padding:12px;display:flex;align-items:center;gap:5px;overflow-x:auto}
+.logo{margin:5px 10px;font-size:18px;white-space:nowrap}
+.label{display:none}
+.nav{width:auto;white-space:nowrap;font-size:11px;padding:10px}
+.main{padding:17px}
+.top h1{font-size:21px}
+.form{grid-template-columns:1fr}
+.field.full{grid-column:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="logo">LEAD<span>HUNTER</span></div>
+<button class="nav active" data-page="dashboard">▦ Dashboard</button>
+<button class="nav" data-page="leads">◉ My Leads</button>
+<button class="nav" data-page="search">⌕ Business Search</button>
+<button class="nav" data-page="messages">✉ Message Generator</button>
+<button class="nav" data-page="settings">⚙ Settings</button>
+</aside>
+
+<main class="main">
+<header class="top">
+<div>
+<h1 id="pageTitle">Dashboard</h1>
+<p class="sub">Lead Generation & Business Outreach</p>
+</div>
+<div class="pill">● SYSTEM ONLINE</div>
+</header>
+
+<section class="section active" id="dashboard">
+<div class="cards">
+<div class="card"><small>TOTAL LEADS</small><strong id="total">0</strong><div class="hint">All prospects</div></div>
+<div class="card"><small>NEW LEADS</small><strong id="newCount">0</strong><div class="hint">Awaiting contact</div></div>
+<div class="card"><small>CONTACTED</small><strong id="contacted">0</strong><div class="hint">Already approached</div></div>
+<div class="card"><small>REPLIED</small><strong id="replied">0</strong><div class="hint">Customer responses</div></div>
+</div>
+<div class="grid">
+<div class="panel">
+<h2>Recent Leads</h2>
+<div id="recent"></div>
+</div>
+<div class="panel">
+<h2>Quick Actions</h2>
+<div class="actions">
+<button class="primary" onclick="showPage('leads')">+ Add Lead</button>
+<button class="secondary" onclick="showPage('search')">Find Businesses</button>
+<button class="secondary" onclick="showPage('messages')">Generate Message</button>
+</div>
+<p class="note">Mulai dengan mengumpulkan prospek yang relevan. Pastikan data kontak digunakan sesuai izin dan ketentuan platform.</p>
+</div>
+</div>
+</section>
+
+<section class="section" id="leads">
+<div class="panel">
+<h2>Add New Lead</h2>
+<form id="leadForm" class="form">
+<div class="field"><label>Business Name *</label><input id="business" required placeholder="Example Hotel"></div>
+<div class="field"><label>Category</label><input id="category" placeholder="Hotel / Restaurant"></div>
+<div class="field"><label>City</label><input id="city" placeholder="Kuala Lumpur"></div>
+<div class="field"><label>Country</label><input id="country" placeholder="Malaysia"></div>
+<div class="field"><label>Phone</label><input id="phone" placeholder="+60..."></div>
+<div class="field"><label>Website</label><input id="website" placeholder="https://example.com"></div>
+<div class="field full"><button class="primary" type="submit">Save Lead</button></div>
+</form>
+</div>
+<div class="panel" style="margin-top:17px">
+<h2>Lead Database</h2>
+<div class="actions">
+<input id="searchInput" placeholder="Search business..." style="flex:2;min-width:150px">
+<select id="filter" style="flex:1;min-width:130px">
+<option value="all">All statuses</option>
+<option value="New">New</option>
+<option value="Contacted">Contacted</option>
+<option value="Replied">Replied</option>
+<option value="Not Interested">Not Interested</option>
+</select>
+<button class="secondary" onclick="exportCSV()">Export CSV</button>
+</div>
+<div class="tablewrap">
+<table>
+<thead><tr><th>BUSINESS</th><th>LOCATION</th><th>PHONE</th><th>STATUS</th><th>ACTION</th></tr></thead>
+<tbody id="leadRows"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="section" id="search">
+<div class="panel">
+<h2>Business Search</h2>
+<p class="note">Siapkan kriteria pencarian bisnis. Integrasi Google Places API akan dipasang pada tahap berikutnya.</p>
+<div class="form" style="margin-top:18px">
+<div class="field"><label>Country</label><input id="searchCountry" placeholder="Malaysia"></div>
+<div class="field"><label>City</label><input id="searchCity" placeholder="Kuala Lumpur"></div>
+<div class="field"><label>Business Category</label><input id="searchCategory" placeholder="Hotel"></div>
+<div class="field"><label>Website filter</label><select id="websiteFilter"><option>All businesses</option><option>Without website</option><option>With website</option></select></div>
+<div class="field full"><button class="primary" onclick="alert('Google Places API belum dihubungkan. Kita pasang backend pencarian pada tahap berikutnya.')">Search Businesses →</button></div>
+</div>
+</div>
+</section>
+
+<section class="section" id="messages">
+<div class="panel">
+<h2>Message Generator</h2>
+<p class="note">Buat draft penawaran website untuk prospek yang relevan dan telah menyetujui komunikasi.</p>
+<div class="field" style="margin-top:15px"><label>Business Name</label><input id="msgBusiness" placeholder="Nama bisnis"></div>
+<div class="field" style="margin-top:12px"><label>Message</label>
+<textarea class="message" id="msgText">Halo, saya ingin memperkenalkan layanan pembuatan website untuk bisnis Anda. Website profesional dapat membantu pelanggan menemukan informasi bisnis dan layanan Anda dengan lebih mudah.
+
+Apakah Anda tertarik melihat contoh desain website untuk bisnis Anda?
+
+Terima kasih.</textarea>
+</div>
+<div class="actions">
+<button class="primary" onclick="copyMessage()">Copy Message</button>
+</div>
+<p class="note">Periksa dan sesuaikan pesan sebelum menghubungi calon pelanggan. Jangan mengirim pesan promosi tanpa persetujuan penerima.</p>
+</div>
+</section>
+
+<section class="section" id="settings">
+<div class="panel">
+<h2>System Settings</h2>
+<p class="note">LeadHunter v1.0</p>
+<p class="note">Database saat ini disimpan secara lokal di browser perangkat ini. Data belum tersinkronisasi ke Supabase.</p>
+<button class="secondary" style="margin-top:18px" onclick="exportCSV()">Export all leads</button>
+</div>
+</section>
+</main>
+</div>
+
+<script>
+let leads=JSON.parse(localStorage.getItem('leadhunter_leads')||'[]');
+
+function save(){
+ localStorage.setItem('leadhunter_leads',JSON.stringify(leads));
+ render();
+}
+function showPage(page){
+ document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+ document.querySelectorAll('.nav').forEach(x=>x.classList.remove('active'));
+ document.getElementById(page).classList.add('active');
+ document.querySelector('[data-page="'+page+'"]').classList.add('active');
+ document.getElementById('pageTitle').textContent={
+ dashboard:'Dashboard',leads:'My Leads',search:'Business Search',
+ messages:'Message Generator',settings:'Settings'
+ }[page];
+}
+document.querySelectorAll('.nav').forEach(btn=>{
+ btn.addEventListener('click',()=>showPage(btn.dataset.page));
+});
+document.getElementById('leadForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ leads.unshift({
+ id:Date.now(),
+ business:document.getElementById('business').value.trim(),
+ category:document.getElementById('category').value.trim(),
+ city:document.getElementById('city').value.trim(),
+ country:document.getElementById('country').value.trim(),
+ phone:document.getElementById('phone').value.trim(),
+ website:document.getElementById('website').value.trim(),
+ status:'New'
+ });
+ save();
+ e.target.reset();
+ alert('Lead berhasil disimpan!');
+});
+function updateStatus(id,value){
+ leads=leads.map(l=>l.id===id?{...l,status:value}:l);
+ save();
+}
+function removeLead(id){
+ if(confirm('Hapus prospek ini?')){
+ leads=leads.filter(l=>l.id!==id);
+ save();
+ }
+}
+function render(){
+ document.getElementById('total').textContent=leads.length;
+ document.getElementById('newCount').textContent=leads.filter(l=>l.status==='New').length;
+ document.getElementById('contacted').textContent=leads.filter(l=>l.status==='Contacted').length;
+ document.getElementById('replied').textContent=leads.filter(l=>l.status==='Replied').length;
+ const recent=leads.slice(0,5);
+ document.getElementById('recent').innerHTML=recent.length?recent.map(l=>
+ `<p style="padding:12px 0;border-bottom:1px solid #273348;font-size:13px">${escapeHTML(l.business)} <span style="float:right;color:#83aeea">${l.status}</span></p>`
+ ).join(''):'<div class="empty">Belum ada prospek. Tambahkan lead pertama lo.</div>';
+ const q=(document.getElementById('searchInput')?.value||'').toLowerCase();
+ const f=document.getElementById('filter')?.value||'all';
+ const filtered=leads.filter(l=>(l.business+' '+l.city+' '+l.category).toLowerCase().includes(q)&&(f==='all'||l.status===f));
+ document.getElementById('leadRows').innerHTML=filtered.length?filtered.map(l=>`
+ <tr>
+ <td><b>${escapeHTML(l.business)}</b><br><small>${escapeHTML(l.category)}</small></td>
+ <td>${escapeHTML(l.city)}, ${escapeHTML(l.country)}</td>
+ <td>${escapeHTML(l.phone||'-')}</td>
+ <td><select onchange="updateStatus(${l.id},this.value)">
+ ${['New','Contacted','Replied','Not Interested'].map(s=>`<option ${l.status===s?'selected':''}>${s}</option>`).join('')}
+ </select></td>
+ <td><button class="danger" onclick="removeLead(${l.id})">Delete</button></td>
+ </tr>`).join(''):'<tr><td colspan="5" class="empty">Belum ada data prospek.</td></tr>';
+}
+function escapeHTML(s){
+ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+document.getElementById('searchInput').addEventListener('input',render);
+document.getElementById('filter').addEventListener('change',render);
+function copyMessage(){
+ const name=document.getElementById('msgBusiness').value.trim();
+ const msg=document.getElementById('msgText').value.replaceAll('[Nama Bisnis]',name||'[Nama Bisnis]');
+ navigator.clipboard.writeText(msg).then(()=>alert('Pesan berhasil disalin!')).catch(()=>alert('Salin pesan secara manual.'));
+}
+function exportCSV(){
+ const rows=[['Business','Category','City','Country','Phone','Website','Status'],...leads.map(l=>[l.business,l.category,l.city,l.country,l.phone,l.website,l.status])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v||'').replaceAll('"','""')+'"').join(',')).join('\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='leadhunter-leads.csv';a.click();
+ URL.revokeObjectURL(a.href);
+}
+render();
+</script>
+</body>
+</html>
+
